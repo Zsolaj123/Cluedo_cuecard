@@ -1,4 +1,6 @@
 <script>
+  import { onMount } from 'svelte';
+
   // Game data - Hungarian Cluedo
   const suspects = [
     { id: 'green', name: 'Green', color: '#228B22' },
@@ -30,6 +32,9 @@
     { id: 'study', name: 'Dolgozószoba', icon: '📝' }
   ];
 
+  // localStorage key
+  const STORAGE_KEY = 'cluedo-cuecard-state';
+
   // Game state
   let gameStarted = $state(false);
   let players = $state([
@@ -51,6 +56,62 @@
 
   // Menu state for mark selection
   let activeMenu = $state(null); // { category, itemId, playerIndex, x, y }
+
+  // New game dialog state
+  let showNewGameDialog = $state(false);
+
+  // Rules modal state
+  let showRules = $state(false);
+
+  // Load state from localStorage on mount
+  onMount(() => {
+    loadState();
+  });
+
+  // Save state to localStorage
+  function saveState() {
+    const state = {
+      gameStarted,
+      players,
+      myPlayerIndex,
+      marks
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      console.warn('Could not save state:', e);
+    }
+  }
+
+  // Load state from localStorage
+  function loadState() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const state = JSON.parse(saved);
+        gameStarted = state.gameStarted || false;
+        players = state.players || [
+          { name: '', active: true },
+          { name: '', active: true },
+          { name: '', active: false },
+          { name: '', active: false },
+          { name: '', active: false },
+          { name: '', active: false }
+        ];
+        myPlayerIndex = state.myPlayerIndex || 0;
+        marks = state.marks || { suspects: {}, weapons: {}, rooms: {} };
+      }
+    } catch (e) {
+      console.warn('Could not load state:', e);
+    }
+  }
+
+  // Auto-save when state changes
+  $effect(() => {
+    if (typeof window !== 'undefined') {
+      saveState();
+    }
+  });
 
   // Initialize marks structure
   function initializeMarks() {
@@ -84,8 +145,19 @@
     }
   }
 
-  // Reset game
-  function resetGame() {
+  // Open new game dialog
+  function openNewGameDialog() {
+    showNewGameDialog = true;
+  }
+
+  // Start new game with same players
+  function newGameSamePlayers() {
+    initializeMarks();
+    showNewGameDialog = false;
+  }
+
+  // Start new game with new players
+  function newGameNewPlayers() {
     gameStarted = false;
     players = [
       { name: '', active: true },
@@ -97,6 +169,50 @@
     ];
     myPlayerIndex = 0;
     marks = { suspects: {}, weapons: {}, rooms: {} };
+    showNewGameDialog = false;
+  }
+
+  // Close new game dialog
+  function closeNewGameDialog() {
+    showNewGameDialog = false;
+  }
+
+  // Open rules modal
+  function openRules() {
+    showRules = true;
+  }
+
+  // Close rules modal
+  function closeRules() {
+    showRules = false;
+  }
+
+  // Reset game (back to setup - keeps players)
+  function resetGame() {
+    gameStarted = false;
+  }
+
+  // Get row status: 'answer' if all X, 'possible' if 1-2 ? and rest X, 'eliminated' if has ✓
+  function getRowStatus(category, itemId) {
+    const row = marks[category]?.[itemId];
+    if (!row || row.length === 0) return 'normal';
+
+    const hasCheck = row.includes('✓');
+    if (hasCheck) return 'eliminated';
+
+    const xCount = row.filter(m => m === '✗').length;
+    const qCount = row.filter(m => m === '?').length;
+    const emptyCount = row.filter(m => m === '').length;
+
+    // All X = definite answer (no one has it = it's the solution)
+    if (xCount === row.length) return 'answer';
+
+    // 1-2 question marks and rest are X = possible answer
+    if (qCount >= 1 && qCount <= 2 && xCount === row.length - qCount && emptyCount === 0) {
+      return 'possible';
+    }
+
+    return 'normal';
   }
 
   // Open mark selection menu
@@ -158,9 +274,9 @@
     }
   }
 
-  // Check if row is eliminated (someone has ✓)
+  // Check if row is eliminated (someone has ✓) - kept for backwards compatibility
   function isRowEliminated(category, itemId) {
-    return marks[category]?.[itemId]?.includes('✓') || false;
+    return getRowStatus(category, itemId) === 'eliminated';
   }
 
   // Get mark class
@@ -241,6 +357,10 @@
         >
           Nyomozás Indítása
         </button>
+
+        <button class="rules-btn" onclick={openRules}>
+          📜 Játékszabályok
+        </button>
       </div>
 
       <div class="magnifying-glass"></div>
@@ -249,9 +369,12 @@
     <!-- GAME SCREEN -->
     <div class="game-screen">
       <header class="game-header">
-        <button class="back-btn" onclick={resetGame}>← Vissza</button>
+        <div class="header-left">
+          <button class="back-btn" onclick={resetGame}>← Vissza</button>
+          <button class="rules-btn-small" onclick={openRules}>📜</button>
+        </div>
         <h1>CLUEDO</h1>
-        <span class="player-badge">🔍 {activePlayers[myPlayerIndex]?.name || 'Detektív'}</span>
+        <button class="new-game-btn" onclick={openNewGameDialog}>Új Játék</button>
       </header>
 
       <div class="tracking-container">
@@ -273,9 +396,12 @@
             </div>
 
             {#each suspects as suspect (suspect.id)}
+              {@const status = getRowStatus('suspects', suspect.id)}
               <div
                 class="table-row"
-                class:eliminated={isRowEliminated('suspects', suspect.id)}
+                class:eliminated={status === 'eliminated'}
+                class:answer={status === 'answer'}
+                class:possible={status === 'possible'}
               >
                 <div class="item-col">
                   <span
@@ -283,6 +409,8 @@
                     style="background-color: {suspect.color}; {suspect.id === 'white' ? 'border: 1px solid #333;' : ''}"
                   ></span>
                   {suspect.name}
+                  {#if status === 'answer'}<span class="status-badge answer-badge">🎯 GYILKOS!</span>{/if}
+                  {#if status === 'possible'}<span class="status-badge possible-badge">❓ Lehetséges</span>{/if}
                 </div>
                 {#each activePlayers as _, playerIdx (playerIdx)}
                   <button
@@ -315,13 +443,18 @@
             </div>
 
             {#each weapons as weapon (weapon.id)}
+              {@const status = getRowStatus('weapons', weapon.id)}
               <div
                 class="table-row"
-                class:eliminated={isRowEliminated('weapons', weapon.id)}
+                class:eliminated={status === 'eliminated'}
+                class:answer={status === 'answer'}
+                class:possible={status === 'possible'}
               >
                 <div class="item-col">
                   <span class="item-icon">{weapon.icon}</span>
                   {weapon.name}
+                  {#if status === 'answer'}<span class="status-badge answer-badge">🎯 FEGYVER!</span>{/if}
+                  {#if status === 'possible'}<span class="status-badge possible-badge">❓ Lehetséges</span>{/if}
                 </div>
                 {#each activePlayers as _, playerIdx (playerIdx)}
                   <button
@@ -354,13 +487,18 @@
             </div>
 
             {#each rooms as room (room.id)}
+              {@const status = getRowStatus('rooms', room.id)}
               <div
                 class="table-row"
-                class:eliminated={isRowEliminated('rooms', room.id)}
+                class:eliminated={status === 'eliminated'}
+                class:answer={status === 'answer'}
+                class:possible={status === 'possible'}
               >
                 <div class="item-col">
                   <span class="item-icon">{room.icon}</span>
                   {room.name}
+                  {#if status === 'answer'}<span class="status-badge answer-badge">🎯 HELYSZÍN!</span>{/if}
+                  {#if status === 'possible'}<span class="status-badge possible-badge">❓ Lehetséges</span>{/if}
                 </div>
                 {#each activePlayers as _, playerIdx (playerIdx)}
                   <button
@@ -403,6 +541,111 @@
         <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
         <div class="menu-backdrop" onclick={closeMenu}></div>
       {/if}
+
+      <!-- New Game Dialog -->
+      {#if showNewGameDialog}
+        <div class="dialog-container">
+          <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+          <div class="dialog-backdrop" onclick={closeNewGameDialog}></div>
+          <div class="dialog">
+            <h3>Új Játék</h3>
+            <p>Válaszd ki hogyan szeretnél új játékot kezdeni:</p>
+            <div class="dialog-buttons">
+              <button class="dialog-btn primary" onclick={newGameSamePlayers}>
+                🔄 Ugyanazokkal a játékosokkal
+              </button>
+              <button class="dialog-btn secondary" onclick={newGameNewPlayers}>
+                👥 Új játékosokkal
+              </button>
+              <button class="dialog-btn cancel" onclick={closeNewGameDialog}>
+                Mégse
+              </button>
+            </div>
+          </div>
+        </div>
+      {/if}
+    </div>
+  {/if}
+
+  <!-- Rules Modal -->
+  {#if showRules}
+    <div class="rules-container">
+      <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+      <div class="rules-backdrop" onclick={closeRules}></div>
+      <div class="rules-modal">
+        <div class="rules-header">
+          <h2>📜 Játékszabályok</h2>
+          <button class="rules-close" onclick={closeRules}>✕</button>
+        </div>
+        <div class="rules-content">
+          <section class="rules-section">
+            <h3>🎯 A játék célja</h3>
+            <p>Ki kell deríteni a gyilkosság három elemét:</p>
+            <ul>
+              <li><strong>Ki?</strong> – A gyilkos személye</li>
+              <li><strong>Mivel?</strong> – A gyilkosság fegyvere</li>
+              <li><strong>Hol?</strong> – A gyilkosság helyszíne</li>
+            </ul>
+          </section>
+
+          <section class="rules-section">
+            <h3>🎲 Előkészületek</h3>
+            <ul>
+              <li>A 6 játékfigurát helyezd a kijelölt kezdőhelyekre</li>
+              <li>A 6 fegyvert oszd el a különböző szobákban</li>
+              <li>Keverd meg külön a személyeket, fegyvereket és szobákat ábrázoló kártyákat</li>
+              <li>Mindhárom pakliból húzz egy-egy kártyát és tedd a "Gyilkos borítékba" – senki se lássa!</li>
+              <li>A maradék kártyákat oszd szét a játékosok között</li>
+            </ul>
+          </section>
+
+          <section class="rules-section">
+            <h3>🚶 Mozgás</h3>
+            <ul>
+              <li>Dobj a kockával és lépj a dobott értéknek megfelelően</li>
+              <li>Csak egyenes vonalban léphetsz (előre, hátra, oldalra) – átlósan soha!</li>
+              <li>Egy mezőn nem állhat két figura egyszerre</li>
+              <li>Szobába az ajtón keresztül léphetsz be</li>
+              <li><strong>Titkos átjárók:</strong> Egyes szobák között titkos folyosók vannak – ezekkel dobás nélkül átléphetsz</li>
+            </ul>
+          </section>
+
+          <section class="rules-section">
+            <h3>🔍 Gyanúsítás</h3>
+            <p>Ha egy szobában vagy, gyanúsíthatsz:</p>
+            <ol>
+              <li>Nevezz meg egy személyt, egy fegyvert és az aktuális szobát</li>
+              <li>A gyanúsított figurát és fegyvert húzd át a szobába</li>
+              <li>A tőled <strong>balra</strong> ülő játékos kezdi a cáfolást</li>
+              <li>Ha van nála a gyanúsítás bármelyik kártyája, <strong>egy</strong> kártyát titokban megmutat neked</li>
+              <li>Ha nincs nála, a következő játékos próbálkozik</li>
+              <li>Jegyzeteld fel amit megtudtál!</li>
+            </ol>
+          </section>
+
+          <section class="rules-section">
+            <h3>⚖️ Vádemelés</h3>
+            <p>Ha biztos vagy a megoldásban:</p>
+            <ol>
+              <li>Mondd ki a vádat: személy + fegyver + szoba</li>
+              <li>Titokban nézd meg a "Gyilkos boríték" tartalmát</li>
+              <li><strong>Ha helyes:</strong> Megnyerted a játékot!</li>
+              <li><strong>Ha téves:</strong> Kiesel a játékból, de továbbra is cáfolnod kell a többiek gyanúsításait</li>
+            </ol>
+            <p class="warning">⚠️ Csak egyszer vádemelkedhetsz – gondold meg alaposan!</p>
+          </section>
+
+          <section class="rules-section">
+            <h3>📝 Jegyzetelési tippek</h3>
+            <ul>
+              <li><span class="mark-inline check">✓</span> – Biztosan nála van a kártya</li>
+              <li><span class="mark-inline question">?</span> – Lehet, hogy nála van</li>
+              <li><span class="mark-inline x">✗</span> – Biztosan nincs nála</li>
+              <li>Ha minden játékosnál ✗ van → az a megoldás része!</li>
+            </ul>
+          </section>
+        </div>
+      </div>
     </div>
   {/if}
 </main>
@@ -1084,5 +1327,442 @@
 
   .menu-label {
     flex: 1;
+  }
+
+  /* New Game Button */
+  .new-game-btn {
+    padding: 0.5rem 1rem;
+    background: linear-gradient(145deg, var(--gold), var(--gold-dark));
+    border: none;
+    border-radius: 6px;
+    color: var(--ink);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 2px 8px rgba(212, 175, 55, 0.3);
+  }
+
+  .new-game-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(212, 175, 55, 0.4);
+  }
+
+  .new-game-btn:active {
+    transform: scale(0.98);
+  }
+
+  /* Solution Detection - Answer Row */
+  .table-row.answer {
+    background: linear-gradient(90deg, rgba(46, 125, 50, 0.3), rgba(46, 125, 50, 0.15)) !important;
+    border: 1px solid #4CAF50;
+    border-radius: 6px;
+    opacity: 1 !important;
+    animation: answerPulse 2s ease-in-out infinite;
+  }
+
+  .table-row.answer .item-col {
+    text-decoration: none !important;
+    color: #81C784;
+    font-weight: 600;
+  }
+
+  @keyframes answerPulse {
+    0%, 100% { box-shadow: 0 0 5px rgba(76, 175, 80, 0.3); }
+    50% { box-shadow: 0 0 15px rgba(76, 175, 80, 0.5); }
+  }
+
+  /* Solution Detection - Possible Row */
+  .table-row.possible {
+    background: linear-gradient(90deg, rgba(249, 168, 37, 0.25), rgba(249, 168, 37, 0.1)) !important;
+    border: 1px solid #FBC02D;
+    border-radius: 6px;
+    opacity: 1 !important;
+  }
+
+  .table-row.possible .item-col {
+    text-decoration: none !important;
+    color: #FFD54F;
+  }
+
+  /* Status Badges */
+  .status-badge {
+    font-size: 0.7rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    margin-left: 0.5rem;
+    white-space: nowrap;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .answer-badge {
+    background: #2E7D32;
+    color: white;
+    animation: badgePulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes badgePulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+  }
+
+  .possible-badge {
+    background: #F57F17;
+    color: white;
+  }
+
+  /* New Game Dialog */
+  .dialog-container {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 1rem;
+  }
+
+  .dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(4px);
+  }
+
+  .dialog {
+    position: relative;
+    background: linear-gradient(145deg, var(--burgundy-dark) 0%, var(--burgundy) 100%);
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    padding: 1.5rem;
+    max-width: 320px;
+    width: 100%;
+    box-shadow:
+      0 20px 60px rgba(0,0,0,0.6),
+      0 0 30px rgba(212, 175, 55, 0.2);
+    animation: dialogAppear 0.2s ease-out;
+  }
+
+  @keyframes dialogAppear {
+    from {
+      opacity: 0;
+      transform: scale(0.95) translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  .dialog h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    color: var(--gold);
+    text-align: center;
+    margin-bottom: 0.75rem;
+  }
+
+  .dialog p {
+    text-align: center;
+    font-size: 0.95rem;
+    color: var(--cream);
+    opacity: 0.9;
+    margin-bottom: 1.25rem;
+  }
+
+  .dialog-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .dialog-btn {
+    padding: 0.75rem 1rem;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .dialog-btn.primary {
+    background: linear-gradient(145deg, var(--gold) 0%, var(--gold-dark) 100%);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: 0 2px 10px rgba(212, 175, 55, 0.3);
+  }
+
+  .dialog-btn.primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 15px rgba(212, 175, 55, 0.4);
+  }
+
+  .dialog-btn.secondary {
+    background: rgba(212, 175, 55, 0.2);
+    color: var(--gold-light);
+    border: 1px solid var(--gold-dark);
+  }
+
+  .dialog-btn.secondary:hover {
+    background: rgba(212, 175, 55, 0.3);
+  }
+
+  .dialog-btn.cancel {
+    background: transparent;
+    color: var(--cream);
+    opacity: 0.7;
+    margin-top: 0.25rem;
+  }
+
+  .dialog-btn.cancel:hover {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .dialog-btn:active {
+    transform: scale(0.98);
+  }
+
+  /* Header Left Group */
+  .header-left {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  /* Rules Button (Setup Screen) */
+  .rules-btn {
+    width: 100%;
+    padding: 0.75rem;
+    margin-top: 0.75rem;
+    background: transparent;
+    border: 1px solid var(--gold-dark);
+    border-radius: 8px;
+    color: var(--gold-light);
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .rules-btn:hover {
+    background: rgba(212, 175, 55, 0.15);
+    border-color: var(--gold);
+  }
+
+  /* Rules Button Small (Game Screen) */
+  .rules-btn-small {
+    padding: 0.5rem 0.75rem;
+    background: transparent;
+    border: 1px solid var(--gold-dark);
+    border-radius: 6px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .rules-btn-small:hover {
+    background: rgba(212, 175, 55, 0.2);
+    border-color: var(--gold);
+  }
+
+  /* Rules Modal */
+  .rules-container {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 300;
+    padding: 1rem;
+  }
+
+  .rules-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(4px);
+  }
+
+  .rules-modal {
+    position: relative;
+    background: linear-gradient(145deg, var(--burgundy-dark) 0%, #2a1519 100%);
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    max-width: 500px;
+    width: 100%;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow:
+      0 20px 60px rgba(0,0,0,0.7),
+      0 0 40px rgba(212, 175, 55, 0.15);
+    animation: rulesAppear 0.25s ease-out;
+  }
+
+  @keyframes rulesAppear {
+    from {
+      opacity: 0;
+      transform: scale(0.95) translateY(-20px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  .rules-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+    flex-shrink: 0;
+  }
+
+  .rules-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    color: var(--gold);
+    margin: 0;
+  }
+
+  .rules-close {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--cream);
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .rules-close:hover {
+    background: rgba(198, 40, 40, 0.5);
+  }
+
+  .rules-content {
+    padding: 1rem 1.25rem;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .rules-section {
+    margin-bottom: 1.25rem;
+  }
+
+  .rules-section:last-child {
+    margin-bottom: 0;
+  }
+
+  .rules-section h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.25rem;
+    border-bottom: 1px dashed rgba(212, 175, 55, 0.3);
+  }
+
+  .rules-section p {
+    font-size: 0.95rem;
+    color: var(--cream);
+    line-height: 1.5;
+    margin-bottom: 0.5rem;
+  }
+
+  .rules-section ul,
+  .rules-section ol {
+    margin: 0;
+    padding-left: 1.25rem;
+    font-size: 0.9rem;
+    color: var(--cream);
+    line-height: 1.6;
+  }
+
+  .rules-section li {
+    margin-bottom: 0.35rem;
+  }
+
+  .rules-section strong {
+    color: var(--gold-light);
+  }
+
+  .rules-section .warning {
+    background: rgba(198, 40, 40, 0.2);
+    border: 1px solid rgba(198, 40, 40, 0.5);
+    border-radius: 6px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.9rem;
+    margin-top: 0.5rem;
+  }
+
+  /* Inline marks in rules */
+  .mark-inline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    font-size: 0.8rem;
+    vertical-align: middle;
+    margin-right: 0.25rem;
+  }
+
+  .mark-inline.check {
+    background: #2E7D32;
+    color: white;
+  }
+
+  .mark-inline.question {
+    background: #F9A825;
+    color: var(--ink);
+  }
+
+  .mark-inline.x {
+    background: #C62828;
+    color: white;
+  }
+
+  /* Mobile adjustments for rules */
+  @media (max-width: 480px) {
+    .rules-modal {
+      max-height: 90vh;
+      margin: 0.5rem;
+    }
+
+    .rules-header {
+      padding: 0.75rem 1rem;
+    }
+
+    .rules-content {
+      padding: 0.75rem 1rem;
+    }
+
+    .rules-section h3 {
+      font-size: 1rem;
+    }
+
+    .rules-section p,
+    .rules-section ul,
+    .rules-section ol {
+      font-size: 0.85rem;
+    }
   }
 </style>
