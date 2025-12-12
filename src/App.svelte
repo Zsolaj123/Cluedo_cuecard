@@ -611,28 +611,29 @@
           </section>
 
           <section class="rules-section">
-            <h3>🔍 Gyanúsítás</h3>
-            <p>Ha egy szobában vagy, gyanúsíthatsz:</p>
+            <h3>🔍 Tippelés</h3>
+            <p>Ha egy szobában vagy, tippelhetsz:</p>
             <ol>
               <li>Nevezz meg egy személyt, egy fegyvert és az aktuális szobát</li>
-              <li>A gyanúsított figurát és fegyvert húzd át a szobába</li>
+              <li>A megnevezett figurát és fegyvert húzd át a szobába</li>
               <li>A tőled <strong>balra</strong> ülő játékos kezdi a cáfolást</li>
-              <li>Ha van nála a gyanúsítás bármelyik kártyája, <strong>egy</strong> kártyát titokban megmutat neked</li>
+              <li>Ha van nála a tipp bármelyik kártyája, <strong>egy</strong> kártyát titokban megmutat neked</li>
               <li>Ha nincs nála, a következő játékos próbálkozik</li>
               <li>Jegyzeteld fel amit megtudtál!</li>
             </ol>
           </section>
 
           <section class="rules-section">
-            <h3>⚖️ Vádemelés</h3>
-            <p>Ha biztos vagy a megoldásban:</p>
+            <h3>⚖️ Gyanúsítás</h3>
+            <p>Ha biztos vagy a megoldásban, <strong>a tippelés után</strong> gyanúsíthatsz:</p>
             <ol>
-              <li>Mondd ki a vádat: személy + fegyver + szoba</li>
+              <li>Először tedd meg a tipped a szobában</li>
+              <li>Ezután mondd ki a gyanúsítást: személy + fegyver + szoba (bármelyik szobát mondhatod!)</li>
               <li>Titokban nézd meg a "Gyilkos boríték" tartalmát</li>
               <li><strong>Ha helyes:</strong> Megnyerted a játékot!</li>
-              <li><strong>Ha téves:</strong> Kiesel a játékból, de továbbra is cáfolnod kell a többiek gyanúsításait</li>
+              <li><strong>Ha téves:</strong> Kiesel a játékból, de továbbra is cáfolnod kell a többiek tippjeit</li>
             </ol>
-            <p class="warning">⚠️ Csak egyszer vádemelkedhetsz – gondold meg alaposan!</p>
+            <p class="warning">⚠️ Csak egyszer gyanúsíthatsz – gondold meg alaposan!</p>
           </section>
 
           <section class="rules-section">
