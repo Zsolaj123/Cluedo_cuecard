@@ -1,39 +1,339 @@
 <script>
   import { onMount } from 'svelte';
 
-  // Game data - Hungarian Cluedo
-  const suspects = [
-    { id: 'green', name: 'Green', color: '#228B22' },
-    { id: 'mustard', name: 'Mustard', color: '#FFD700' },
-    { id: 'peacock', name: 'Peacock', color: '#4169E1' },
-    { id: 'plum', name: 'Plum', color: '#8B008B' },
-    { id: 'scarlett', name: 'Scarlett', color: '#DC143C' },
-    { id: 'white', name: 'White', color: '#F5F5F5' }
+  // Language state
+  let lang = $state('hu');
+  const LANG_KEY = 'cluedo-cuecard-lang';
+
+  // Translations
+  const translations = {
+    hu: {
+      // Title & Header
+      title: 'CLUEDO',
+      subtitle: 'Nyomozói Jegyzetfüzet',
+      back: '← Vissza',
+      newGame: 'Új Játék',
+
+      // Categories
+      who: 'Ki?',
+      withWhat: 'Mivel?',
+      where: 'Hol?',
+
+      // Suspects
+      suspects: {
+        green: 'Green',
+        mustard: 'Mustard',
+        peacock: 'Peacock',
+        plum: 'Plum',
+        scarlett: 'Scarlett',
+        white: 'White'
+      },
+
+      // Weapons
+      weapons: {
+        candlestick: 'Gyertyatartó',
+        dagger: 'Tőr',
+        leadpipe: 'Ólmosbot',
+        revolver: 'Revolver',
+        rope: 'Kötél',
+        wrench: 'Csavarkulcs'
+      },
+
+      // Rooms
+      rooms: {
+        ballroom: 'Bálterem',
+        billiard: 'Billiárdszoba',
+        conservatory: 'Télkert',
+        dining: 'Ebédlő',
+        hall: 'Hall',
+        kitchen: 'Konyha',
+        library: 'Könyvtár',
+        lounge: 'Társalgó',
+        study: 'Dolgozószoba'
+      },
+
+      // Setup
+      players: 'Játékosok',
+      playersHint: 'Add meg a játékosok neveit (min. 2, max. 6)',
+      playerPlaceholder: 'Játékos {n} neve...',
+      iAmThis: 'Én vagyok',
+      startGame: 'Nyomozás Indítása',
+      rules: 'Játékszabályok',
+
+      // Marks
+      marks: 'Jelölések',
+      hasIt: 'Nála van',
+      mightHave: 'Lehet nála',
+      doesntHave: 'Nincs nála',
+      clear: 'Törlés',
+
+      // Solution badges
+      murderer: 'GYILKOS!',
+      weapon: 'FEGYVER!',
+      location: 'HELYSZÍN!',
+      possible: 'Lehetséges',
+
+      // New game dialog
+      newGameTitle: 'Új Játék',
+      newGameText: 'Válaszd ki hogyan szeretnél új játékot kezdeni:',
+      samePlayers: 'Ugyanazokkal a játékosokkal',
+      newPlayers: 'Új játékosokkal',
+      cancel: 'Mégse',
+
+      // Rules
+      rulesTitle: 'Játékszabályok',
+      rulesSections: {
+        objective: 'A játék célja',
+        objectiveText: 'Ki kell deríteni a gyilkosság három elemét:',
+        objectiveWho: 'A gyilkos személye',
+        objectiveWeapon: 'A gyilkosság fegyvere',
+        objectiveWhere: 'A gyilkosság helyszíne',
+
+        setup: 'Előkészületek',
+        setupItems: [
+          'A 6 játékfigurát helyezd a kijelölt kezdőhelyekre',
+          'A 6 fegyvert oszd el a különböző szobákban',
+          'Keverd meg külön a személyeket, fegyvereket és szobákat ábrázoló kártyákat',
+          'Mindhárom pakliból húzz egy-egy kártyát és tedd a "Gyilkos borítékba" – senki se lássa!',
+          'A maradék kártyákat oszd szét a játékosok között'
+        ],
+
+        movement: 'Mozgás',
+        movementItems: [
+          'Dobj a kockával és lépj a dobott értéknek megfelelően',
+          'Csak egyenes vonalban léphetsz (előre, hátra, oldalra) – átlósan soha!',
+          'Egy mezőn nem állhat két figura egyszerre',
+          'Szobába az ajtón keresztül léphetsz be',
+          'Titkos átjárók: Egyes szobák között titkos folyosók vannak – ezekkel dobás nélkül átléphetsz'
+        ],
+
+        suggestion: 'Tippelés',
+        suggestionText: 'Ha egy szobában vagy, tippelhetsz:',
+        suggestionItems: [
+          'Nevezz meg egy személyt, egy fegyvert és az aktuális szobát',
+          'A megnevezett figurát és fegyvert húzd át a szobába',
+          'A tőled balra ülő játékos kezdi a cáfolást',
+          'Ha van nála a tipp bármelyik kártyája, egy kártyát titokban megmutat neked',
+          'Ha nincs nála, a következő játékos próbálkozik',
+          'Jegyzeteld fel amit megtudtál!'
+        ],
+
+        accusation: 'Gyanúsítás',
+        accusationText: 'Ha biztos vagy a megoldásban, a tippelés után gyanúsíthatsz:',
+        accusationItems: [
+          'Először tedd meg a tipped a szobában',
+          'Ezután mondd ki a gyanúsítást: személy + fegyver + szoba (bármelyik szobát mondhatod!)',
+          'Titokban nézd meg a "Gyilkos boríték" tartalmát',
+          'Ha helyes: Megnyerted a játékot!',
+          'Ha téves: Kiesel a játékból, de továbbra is cáfolnod kell a többiek tippjeit'
+        ],
+        accusationWarning: 'Csak egyszer gyanúsíthatsz – gondold meg alaposan!',
+
+        tips: 'Jegyzetelési tippek',
+        tipsItems: [
+          'Biztosan nála van a kártya',
+          'Lehet, hogy nála van',
+          'Biztosan nincs nála',
+          'Ha minden játékosnál ✗ van → az a megoldás része!'
+        ]
+      }
+    },
+    en: {
+      // Title & Header
+      title: 'CLUE',
+      subtitle: 'Detective Notepad',
+      back: '← Back',
+      newGame: 'New Game',
+
+      // Categories
+      who: 'Who?',
+      withWhat: 'With What?',
+      where: 'Where?',
+
+      // Suspects
+      suspects: {
+        green: 'Mr. Green',
+        mustard: 'Col. Mustard',
+        peacock: 'Mrs. Peacock',
+        plum: 'Prof. Plum',
+        scarlett: 'Miss Scarlet',
+        white: 'Mrs. White'
+      },
+
+      // Weapons
+      weapons: {
+        candlestick: 'Candlestick',
+        dagger: 'Knife',
+        leadpipe: 'Lead Pipe',
+        revolver: 'Revolver',
+        rope: 'Rope',
+        wrench: 'Wrench'
+      },
+
+      // Rooms
+      rooms: {
+        ballroom: 'Ballroom',
+        billiard: 'Billiard Room',
+        conservatory: 'Conservatory',
+        dining: 'Dining Room',
+        hall: 'Hall',
+        kitchen: 'Kitchen',
+        library: 'Library',
+        lounge: 'Lounge',
+        study: 'Study'
+      },
+
+      // Setup
+      players: 'Players',
+      playersHint: 'Enter player names (min. 2, max. 6)',
+      playerPlaceholder: 'Player {n} name...',
+      iAmThis: 'This is me',
+      startGame: 'Start Investigation',
+      rules: 'Game Rules',
+
+      // Marks
+      marks: 'Marks',
+      hasIt: 'Has it',
+      mightHave: 'Might have',
+      doesntHave: "Doesn't have",
+      clear: 'Clear',
+
+      // Solution badges
+      murderer: 'MURDERER!',
+      weapon: 'WEAPON!',
+      location: 'LOCATION!',
+      possible: 'Possible',
+
+      // New game dialog
+      newGameTitle: 'New Game',
+      newGameText: 'Choose how to start a new game:',
+      samePlayers: 'Same players',
+      newPlayers: 'New players',
+      cancel: 'Cancel',
+
+      // Rules
+      rulesTitle: 'Game Rules',
+      rulesSections: {
+        objective: 'Objective',
+        objectiveText: 'Discover three things about the murder:',
+        objectiveWho: 'The murderer',
+        objectiveWeapon: 'The murder weapon',
+        objectiveWhere: 'The location',
+
+        setup: 'Setup',
+        setupItems: [
+          'Place the 6 character tokens on their starting positions',
+          'Distribute the 6 weapons across different rooms',
+          'Shuffle the suspect, weapon, and room cards separately',
+          'Place one card from each pile into the "Murder Envelope" – no peeking!',
+          'Deal the remaining cards to all players'
+        ],
+
+        movement: 'Movement',
+        movementItems: [
+          'Roll the dice and move according to the result',
+          'Move only in straight lines (forward, backward, sideways) – never diagonally!',
+          'Two tokens cannot occupy the same space',
+          'Enter rooms through doorways',
+          'Secret Passages: Some rooms have secret passages – use them to move without rolling'
+        ],
+
+        suggestion: 'Suggestion',
+        suggestionText: 'When in a room, you can make a suggestion:',
+        suggestionItems: [
+          'Name a suspect, weapon, and the current room',
+          'Move the named suspect and weapon into the room',
+          'The player to your left tries to disprove first',
+          'If they have any matching card, they privately show you one',
+          "If they can't disprove, the next player tries",
+          'Take notes on what you learn!'
+        ],
+
+        accusation: 'Accusation',
+        accusationText: 'When certain of the solution, after your suggestion you may accuse:',
+        accusationItems: [
+          'First make your suggestion in a room',
+          'Then state your accusation: suspect + weapon + room (any room!)',
+          'Secretly check the "Murder Envelope"',
+          'If correct: You win the game!',
+          "If wrong: You're out, but must still disprove others' suggestions"
+        ],
+        accusationWarning: 'You only get one accusation – choose wisely!',
+
+        tips: 'Note-taking Tips',
+        tipsItems: [
+          'Definitely has the card',
+          'Might have the card',
+          'Definitely does not have it',
+          'If all players have ✗ → that\'s part of the solution!'
+        ]
+      }
+    }
+  };
+
+  // Get translation helper
+  let t = $derived(translations[lang]);
+
+  // Game data - base items (names come from translations)
+  const suspectData = [
+    { id: 'green', color: '#228B22' },
+    { id: 'mustard', color: '#FFD700' },
+    { id: 'peacock', color: '#4169E1' },
+    { id: 'plum', color: '#8B008B' },
+    { id: 'scarlett', color: '#DC143C' },
+    { id: 'white', color: '#F5F5F5' }
   ];
 
-  const weapons = [
-    { id: 'candlestick', name: 'Gyertyatartó', icon: '🕯️' },
-    { id: 'dagger', name: 'Tőr', icon: '🗡️' },
-    { id: 'leadpipe', name: 'Ólmosbot', icon: '🔧' },
-    { id: 'revolver', name: 'Revolver', icon: '🔫' },
-    { id: 'rope', name: 'Kötél', icon: '🪢' },
-    { id: 'wrench', name: 'Csavarkulcs', icon: '🔩' }
+  const weaponData = [
+    { id: 'candlestick', icon: '🕯️' },
+    { id: 'dagger', icon: '🗡️' },
+    { id: 'leadpipe', icon: '🔧' },
+    { id: 'revolver', icon: '🔫' },
+    { id: 'rope', icon: '🪢' },
+    { id: 'wrench', icon: '🔩' }
   ];
 
-  const rooms = [
-    { id: 'ballroom', name: 'Bálterem', icon: '💃' },
-    { id: 'billiard', name: 'Billiárdszoba', icon: '🎱' },
-    { id: 'conservatory', name: 'Télkert', icon: '🌿' },
-    { id: 'dining', name: 'Ebédlő', icon: '🍽️' },
-    { id: 'hall', name: 'Hall', icon: '🚪' },
-    { id: 'kitchen', name: 'Konyha', icon: '🍳' },
-    { id: 'library', name: 'Könyvtár', icon: '📚' },
-    { id: 'lounge', name: 'Társalgó', icon: '🛋️' },
-    { id: 'study', name: 'Dolgozószoba', icon: '📝' }
+  const roomData = [
+    { id: 'ballroom', icon: '💃' },
+    { id: 'billiard', icon: '🎱' },
+    { id: 'conservatory', icon: '🌿' },
+    { id: 'dining', icon: '🍽️' },
+    { id: 'hall', icon: '🚪' },
+    { id: 'kitchen', icon: '🍳' },
+    { id: 'library', icon: '📚' },
+    { id: 'lounge', icon: '🛋️' },
+    { id: 'study', icon: '📝' }
   ];
+
+  // Derived translated items
+  let suspects = $derived(suspectData.map(s => ({ ...s, name: t.suspects[s.id] })));
+  let weapons = $derived(weaponData.map(w => ({ ...w, name: t.weapons[w.id] })));
+  let rooms = $derived(roomData.map(r => ({ ...r, name: t.rooms[r.id] })));
 
   // localStorage key
   const STORAGE_KEY = 'cluedo-cuecard-state';
+
+  // Toggle language
+  function toggleLang() {
+    lang = lang === 'hu' ? 'en' : 'hu';
+    try {
+      localStorage.setItem(LANG_KEY, lang);
+    } catch (e) {
+      console.warn('Could not save language:', e);
+    }
+  }
+
+  // Load language from localStorage
+  function loadLang() {
+    try {
+      const saved = localStorage.getItem(LANG_KEY);
+      if (saved && (saved === 'hu' || saved === 'en')) {
+        lang = saved;
+      }
+    } catch (e) {
+      console.warn('Could not load language:', e);
+    }
+  }
 
   // Game state
   let gameStarted = $state(false);
@@ -65,6 +365,7 @@
 
   // Load state from localStorage on mount
   onMount(() => {
+    loadLang();
     loadState();
   });
 
@@ -296,15 +597,18 @@
     <!-- SETUP SCREEN -->
     <div class="setup-screen">
       <header class="title-header">
+        <button class="lang-btn" onclick={toggleLang} title="Switch language">
+          {lang === 'hu' ? '🇬🇧' : '🇭🇺'}
+        </button>
         <div class="ornament left"></div>
-        <h1>CLUEDO</h1>
-        <p class="subtitle">Nyomozói Jegyzetfüzet</p>
+        <h1>{t.title}</h1>
+        <p class="subtitle">{t.subtitle}</p>
         <div class="ornament right"></div>
       </header>
 
       <div class="setup-card">
-        <h2>Játékosok</h2>
-        <p class="hint">Add meg a játékosok neveit (min. 2, max. 6)</p>
+        <h2>{t.players}</h2>
+        <p class="hint">{t.playersHint}</p>
 
         <div class="players-grid">
           {#each players as player, i (i)}
@@ -322,7 +626,7 @@
 
               <input
                 type="text"
-                placeholder="Játékos {i + 1} neve..."
+                placeholder={t.playerPlaceholder.replace('{n}', i + 1)}
                 bind:value={player.name}
                 disabled={!player.active}
                 maxlength="12"
@@ -333,7 +637,7 @@
                 class:selected={myPlayerIndex === i && player.active}
                 onclick={() => { if (player.active) myPlayerIndex = i; }}
                 disabled={!player.active}
-                title="Én vagyok"
+                title={t.iAmThis}
               >
                 👤
               </button>
@@ -342,11 +646,11 @@
         </div>
 
         <div class="legend-box">
-          <h3>Jelölések</h3>
+          <h3>{t.marks}</h3>
           <div class="legend-items">
-            <span><span class="mark mark-check">✓</span> Nála van</span>
-            <span><span class="mark mark-question">?</span> Lehet nála</span>
-            <span><span class="mark mark-x">✗</span> Nincs nála</span>
+            <span><span class="mark mark-check">✓</span> {t.hasIt}</span>
+            <span><span class="mark mark-question">?</span> {t.mightHave}</span>
+            <span><span class="mark mark-x">✗</span> {t.doesntHave}</span>
           </div>
         </div>
 
@@ -355,11 +659,11 @@
           onclick={startGame}
           disabled={activePlayers.length < 2}
         >
-          Nyomozás Indítása
+          {t.startGame}
         </button>
 
         <button class="rules-btn" onclick={openRules}>
-          📜 Játékszabályok
+          📜 {t.rules}
         </button>
       </div>
 
@@ -370,11 +674,14 @@
     <div class="game-screen">
       <header class="game-header">
         <div class="header-left">
-          <button class="back-btn" onclick={resetGame}>← Vissza</button>
+          <button class="back-btn" onclick={resetGame}>{t.back}</button>
           <button class="rules-btn-small" onclick={openRules}>📜</button>
+          <button class="lang-btn-small" onclick={toggleLang}>
+            {lang === 'hu' ? '🇬🇧' : '🇭🇺'}
+          </button>
         </div>
-        <h1>CLUEDO</h1>
-        <button class="new-game-btn" onclick={openNewGameDialog}>Új Játék</button>
+        <h1>{t.title}</h1>
+        <button class="new-game-btn" onclick={openNewGameDialog}>{t.newGame}</button>
       </header>
 
       <div class="tracking-container">
@@ -382,7 +689,7 @@
         <section class="tracking-block suspects-block">
           <h2 class="block-title">
             <span class="icon">🎭</span>
-            Ki?
+            {t.who}
           </h2>
 
           <div class="tracking-table">
@@ -409,8 +716,8 @@
                     style="background-color: {suspect.color}; {suspect.id === 'white' ? 'border: 1px solid #333;' : ''}"
                   ></span>
                   {suspect.name}
-                  {#if status === 'answer'}<span class="status-badge answer-badge">🎯 GYILKOS!</span>{/if}
-                  {#if status === 'possible'}<span class="status-badge possible-badge">❓ Lehetséges</span>{/if}
+                  {#if status === 'answer'}<span class="status-badge answer-badge">🎯 {t.murderer}</span>{/if}
+                  {#if status === 'possible'}<span class="status-badge possible-badge">❓ {t.possible}</span>{/if}
                 </div>
                 {#each activePlayers as _, playerIdx (playerIdx)}
                   <button
@@ -429,7 +736,7 @@
         <section class="tracking-block weapons-block">
           <h2 class="block-title">
             <span class="icon">⚔️</span>
-            Mivel?
+            {t.withWhat}
           </h2>
 
           <div class="tracking-table">
@@ -453,8 +760,8 @@
                 <div class="item-col">
                   <span class="item-icon">{weapon.icon}</span>
                   {weapon.name}
-                  {#if status === 'answer'}<span class="status-badge answer-badge">🎯 FEGYVER!</span>{/if}
-                  {#if status === 'possible'}<span class="status-badge possible-badge">❓ Lehetséges</span>{/if}
+                  {#if status === 'answer'}<span class="status-badge answer-badge">🎯 {t.weapon}</span>{/if}
+                  {#if status === 'possible'}<span class="status-badge possible-badge">❓ {t.possible}</span>{/if}
                 </div>
                 {#each activePlayers as _, playerIdx (playerIdx)}
                   <button
@@ -473,7 +780,7 @@
         <section class="tracking-block rooms-block">
           <h2 class="block-title">
             <span class="icon">🏠</span>
-            Hol?
+            {t.where}
           </h2>
 
           <div class="tracking-table">
@@ -497,8 +804,8 @@
                 <div class="item-col">
                   <span class="item-icon">{room.icon}</span>
                   {room.name}
-                  {#if status === 'answer'}<span class="status-badge answer-badge">🎯 HELYSZÍN!</span>{/if}
-                  {#if status === 'possible'}<span class="status-badge possible-badge">❓ Lehetséges</span>{/if}
+                  {#if status === 'answer'}<span class="status-badge answer-badge">🎯 {t.location}</span>{/if}
+                  {#if status === 'possible'}<span class="status-badge possible-badge">❓ {t.possible}</span>{/if}
                 </div>
                 {#each activePlayers as _, playerIdx (playerIdx)}
                   <button
@@ -523,19 +830,19 @@
         >
           <button class="menu-btn check" onclick={() => setMark('✓')}>
             <span class="menu-icon">✓</span>
-            <span class="menu-label">Nála van</span>
+            <span class="menu-label">{t.hasIt}</span>
           </button>
           <button class="menu-btn question" onclick={() => setMark('?')}>
             <span class="menu-icon">?</span>
-            <span class="menu-label">Lehet nála</span>
+            <span class="menu-label">{t.mightHave}</span>
           </button>
           <button class="menu-btn x" onclick={() => setMark('✗')}>
             <span class="menu-icon">✗</span>
-            <span class="menu-label">Nincs nála</span>
+            <span class="menu-label">{t.doesntHave}</span>
           </button>
           <button class="menu-btn clear" onclick={() => setMark('')}>
             <span class="menu-icon">○</span>
-            <span class="menu-label">Törlés</span>
+            <span class="menu-label">{t.clear}</span>
           </button>
         </div>
         <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
@@ -548,17 +855,17 @@
           <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
           <div class="dialog-backdrop" onclick={closeNewGameDialog}></div>
           <div class="dialog">
-            <h3>Új Játék</h3>
-            <p>Válaszd ki hogyan szeretnél új játékot kezdeni:</p>
+            <h3>{t.newGameTitle}</h3>
+            <p>{t.newGameText}</p>
             <div class="dialog-buttons">
               <button class="dialog-btn primary" onclick={newGameSamePlayers}>
-                🔄 Ugyanazokkal a játékosokkal
+                🔄 {t.samePlayers}
               </button>
               <button class="dialog-btn secondary" onclick={newGameNewPlayers}>
-                👥 Új játékosokkal
+                👥 {t.newPlayers}
               </button>
               <button class="dialog-btn cancel" onclick={closeNewGameDialog}>
-                Mégse
+                {t.cancel}
               </button>
             </div>
           </div>
@@ -574,75 +881,66 @@
       <div class="rules-backdrop" onclick={closeRules}></div>
       <div class="rules-modal">
         <div class="rules-header">
-          <h2>📜 Játékszabályok</h2>
+          <h2>📜 {t.rulesTitle}</h2>
           <button class="rules-close" onclick={closeRules}>✕</button>
         </div>
         <div class="rules-content">
           <section class="rules-section">
-            <h3>🎯 A játék célja</h3>
-            <p>Ki kell deríteni a gyilkosság három elemét:</p>
+            <h3>🎯 {t.rulesSections.objective}</h3>
+            <p>{t.rulesSections.objectiveText}</p>
             <ul>
-              <li><strong>Ki?</strong> – A gyilkos személye</li>
-              <li><strong>Mivel?</strong> – A gyilkosság fegyvere</li>
-              <li><strong>Hol?</strong> – A gyilkosság helyszíne</li>
+              <li><strong>{t.who}</strong> – {t.rulesSections.objectiveWho}</li>
+              <li><strong>{t.withWhat}</strong> – {t.rulesSections.objectiveWeapon}</li>
+              <li><strong>{t.where}</strong> – {t.rulesSections.objectiveWhere}</li>
             </ul>
           </section>
 
           <section class="rules-section">
-            <h3>🎲 Előkészületek</h3>
+            <h3>🎲 {t.rulesSections.setup}</h3>
             <ul>
-              <li>A 6 játékfigurát helyezd a kijelölt kezdőhelyekre</li>
-              <li>A 6 fegyvert oszd el a különböző szobákban</li>
-              <li>Keverd meg külön a személyeket, fegyvereket és szobákat ábrázoló kártyákat</li>
-              <li>Mindhárom pakliból húzz egy-egy kártyát és tedd a "Gyilkos borítékba" – senki se lássa!</li>
-              <li>A maradék kártyákat oszd szét a játékosok között</li>
+              {#each t.rulesSections.setupItems as item}
+                <li>{item}</li>
+              {/each}
             </ul>
           </section>
 
           <section class="rules-section">
-            <h3>🚶 Mozgás</h3>
+            <h3>🚶 {t.rulesSections.movement}</h3>
             <ul>
-              <li>Dobj a kockával és lépj a dobott értéknek megfelelően</li>
-              <li>Csak egyenes vonalban léphetsz (előre, hátra, oldalra) – átlósan soha!</li>
-              <li>Egy mezőn nem állhat két figura egyszerre</li>
-              <li>Szobába az ajtón keresztül léphetsz be</li>
-              <li><strong>Titkos átjárók:</strong> Egyes szobák között titkos folyosók vannak – ezekkel dobás nélkül átléphetsz</li>
+              {#each t.rulesSections.movementItems as item}
+                <li>{item}</li>
+              {/each}
             </ul>
           </section>
 
           <section class="rules-section">
-            <h3>🔍 Tippelés</h3>
-            <p>Ha egy szobában vagy, tippelhetsz:</p>
+            <h3>🔍 {t.rulesSections.suggestion}</h3>
+            <p>{t.rulesSections.suggestionText}</p>
             <ol>
-              <li>Nevezz meg egy személyt, egy fegyvert és az aktuális szobát</li>
-              <li>A megnevezett figurát és fegyvert húzd át a szobába</li>
-              <li>A tőled <strong>balra</strong> ülő játékos kezdi a cáfolást</li>
-              <li>Ha van nála a tipp bármelyik kártyája, <strong>egy</strong> kártyát titokban megmutat neked</li>
-              <li>Ha nincs nála, a következő játékos próbálkozik</li>
-              <li>Jegyzeteld fel amit megtudtál!</li>
+              {#each t.rulesSections.suggestionItems as item}
+                <li>{item}</li>
+              {/each}
             </ol>
           </section>
 
           <section class="rules-section">
-            <h3>⚖️ Gyanúsítás</h3>
-            <p>Ha biztos vagy a megoldásban, <strong>a tippelés után</strong> gyanúsíthatsz:</p>
+            <h3>⚖️ {t.rulesSections.accusation}</h3>
+            <p>{t.rulesSections.accusationText}</p>
             <ol>
-              <li>Először tedd meg a tipped a szobában</li>
-              <li>Ezután mondd ki a gyanúsítást: személy + fegyver + szoba (bármelyik szobát mondhatod!)</li>
-              <li>Titokban nézd meg a "Gyilkos boríték" tartalmát</li>
-              <li><strong>Ha helyes:</strong> Megnyerted a játékot!</li>
-              <li><strong>Ha téves:</strong> Kiesel a játékból, de továbbra is cáfolnod kell a többiek tippjeit</li>
+              {#each t.rulesSections.accusationItems as item}
+                <li>{item}</li>
+              {/each}
             </ol>
-            <p class="warning">⚠️ Csak egyszer gyanúsíthatsz – gondold meg alaposan!</p>
+            <p class="warning">⚠️ {t.rulesSections.accusationWarning}</p>
           </section>
 
           <section class="rules-section">
-            <h3>📝 Jegyzetelési tippek</h3>
+            <h3>📝 {t.rulesSections.tips}</h3>
             <ul>
-              <li><span class="mark-inline check">✓</span> – Biztosan nála van a kártya</li>
-              <li><span class="mark-inline question">?</span> – Lehet, hogy nála van</li>
-              <li><span class="mark-inline x">✗</span> – Biztosan nincs nála</li>
-              <li>Ha minden játékosnál ✗ van → az a megoldás része!</li>
+              <li><span class="mark-inline check">✓</span> – {t.rulesSections.tipsItems[0]}</li>
+              <li><span class="mark-inline question">?</span> – {t.rulesSections.tipsItems[1]}</li>
+              <li><span class="mark-inline x">✗</span> – {t.rulesSections.tipsItems[2]}</li>
+              <li>{t.rulesSections.tipsItems[3]}</li>
             </ul>
           </section>
         </div>
@@ -1571,6 +1869,41 @@
   }
 
   .rules-btn-small:hover {
+    background: rgba(212, 175, 55, 0.2);
+    border-color: var(--gold);
+  }
+
+  /* Language Button (Setup Screen) */
+  .lang-btn {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 0.5rem 0.75rem;
+    background: rgba(212, 175, 55, 0.2);
+    border: 1px solid var(--gold-dark);
+    border-radius: 6px;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .lang-btn:hover {
+    background: rgba(212, 175, 55, 0.3);
+    border-color: var(--gold);
+  }
+
+  /* Language Button Small (Game Screen) */
+  .lang-btn-small {
+    padding: 0.4rem 0.6rem;
+    background: transparent;
+    border: 1px solid var(--gold-dark);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .lang-btn-small:hover {
     background: rgba(212, 175, 55, 0.2);
     border-color: var(--gold);
   }

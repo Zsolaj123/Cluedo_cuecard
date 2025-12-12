@@ -1,14 +1,22 @@
-# Cluedo Cue Card - Nyomozói Jegyzetfüzet
+# Cluedo Cue Card - Detective Notepad
 
-A mobile-friendly Hungarian Cluedo detective notepad app for tracking suspects, weapons, and rooms during gameplay.
+A mobile-friendly bilingual (Hungarian/English) Clue/Cluedo detective notepad app for tracking suspects, weapons, and rooms during gameplay.
 
 ## Features
 
+- **Bilingual Support**:
+  - 🇭🇺 Hungarian (default) / 🇬🇧 English
+  - Toggle with flag button in header
+  - Language preference saved in browser
+
 - **Player Setup**: Support for 2-6 players with customizable names
-- **Three Tracking Categories** (Hungarian):
-  - **Ki?** (Who?) - Green, Mustard, Peacock, Plum, Scarlett, White
-  - **Mivel?** (With what?) - Gyertyatartó, Tőr, Ólmosbot, Revolver, Kötél, Csavarkulcs
-  - **Hol?** (Where?) - Bálterem, Billiárdszoba, Télkert, Ebédlő, Hall, Konyha, Könyvtár, Társalgó, Dolgozószoba
+
+- **Three Tracking Categories**:
+  | Hungarian | English | Items |
+  |-----------|---------|-------|
+  | **Ki?** | **Who?** | Green, Mustard, Peacock, Plum, Scarlett, White |
+  | **Mivel?** | **With What?** | Candlestick, Knife, Lead Pipe, Revolver, Rope, Wrench |
+  | **Hol?** | **Where?** | Ballroom, Billiard Room, Conservatory, Dining Room, Hall, Kitchen, Library, Lounge, Study |
 
 - **Smart Marking System**:
   - ✓ (green) - Player has the card (auto-marks ✗ for all other players)
@@ -17,16 +25,16 @@ A mobile-friendly Hungarian Cluedo detective notepad app for tracking suspects, 
   - When removing a checkmark, auto-X marks are automatically cleared
 
 - **Solution Detection**:
-  - 🎯 **GYILKOS/FEGYVER/HELYSZÍN** - When all players marked ✗ (definite answer)
-  - ❓ **Lehetséges** - When 1-2 players marked ? and rest ✗ (possible answer)
+  - 🎯 **MURDERER!/WEAPON!/LOCATION!** - When all players marked ✗ (definite answer)
+  - ❓ **Possible** - When 1-2 players marked ? and rest ✗ (possible answer)
 
 - **Game Management**:
   - 💾 **Auto-save** - Game state persists in browser (survives refresh)
-  - 🔄 **Új Játék** - Start new game with same or different players
+  - 🔄 **New Game** - Start new game with same or different players
 
-- **Hungarian Rules** (📜 Játékszabályok):
-  - Complete ruleset accessible from setup and game screens
-  - Covers: game objective, setup, movement, tippelés, gyanúsítás
+- **Game Rules** (📜):
+  - Complete ruleset in both languages
+  - Covers: objective, setup, movement, suggestion, accusation
   - Includes secret passages and note-taking tips
 
 - **Visual Feedback**: Eliminated rows are dimmed with strikethrough
@@ -41,7 +49,7 @@ A mobile-friendly Hungarian Cluedo detective notepad app for tracking suspects, 
 
 ## Development
 
-\`\`\`bash
+```bash
 # Install dependencies
 npm install
 
@@ -53,7 +61,7 @@ npm run build
 
 # Preview production build
 npm run preview
-\`\`\`
+```
 
 ## Deployment
 
@@ -61,15 +69,29 @@ This project is configured for deployment on Netlify. Simply connect your GitHub
 
 ## Usage
 
-1. Enter player names (minimum 2, maximum 6)
-2. Select which player you are using the 👤 button
-3. Read the rules by clicking "📜 Játékszabályok" if needed
-4. Click "Nyomozás Indítása" to start
-5. Tap any cell to open the marking menu
-6. Select the appropriate mark based on your deductions
-7. When a player has a card (✓), others are automatically marked with ✗
-8. Watch for solution indicators: 🎯 (definite) or ❓ (possible)
-9. Use "Új Játék" to start a new game when finished
+### English
+1. Click the 🇭🇺 flag to switch to English (shows 🇬🇧)
+2. Enter player names (minimum 2, maximum 6)
+3. Select which player you are using the 👤 button
+4. Read the rules by clicking "📜 Game Rules" if needed
+5. Click "Start Investigation" to begin
+6. Tap any cell to open the marking menu
+7. Select the appropriate mark based on your deductions
+8. When a player has a card (✓), others are automatically marked with ✗
+9. Watch for solution indicators: 🎯 (definite) or ❓ (possible)
+10. Use "New Game" to start over when finished
+
+### Magyar (Hungarian)
+1. Alapértelmezetten magyar nyelven indul
+2. Add meg a játékosok neveit (min. 2, max. 6)
+3. Válaszd ki melyik játékos vagy te a 👤 gombbal
+4. Olvasd el a szabályokat a "📜 Játékszabályok" gombra kattintva
+5. Kattints a "Nyomozás Indítása" gombra
+6. Érintsd meg bármelyik cellát a jelölési menühöz
+7. Válaszd ki a megfelelő jelölést
+8. Ha egy játékosnál ✓ van, a többieknél automatikusan ✗ lesz
+9. Figyeld a megoldás jelzőket: 🎯 (biztos) vagy ❓ (lehetséges)
+10. Használd az "Új Játék" gombot új játék indításához
 
 ## License
 
