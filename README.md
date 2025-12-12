@@ -16,6 +16,19 @@ A mobile-friendly Hungarian Cluedo detective notepad app for tracking suspects, 
   - ✗ (red) - Player doesn't have the card
   - When removing a checkmark, auto-X marks are automatically cleared
 
+- **Solution Detection**:
+  - 🎯 **GYILKOS/FEGYVER/HELYSZÍN** - When all players marked ✗ (definite answer)
+  - ❓ **Lehetséges** - When 1-2 players marked ? and rest ✗ (possible answer)
+
+- **Game Management**:
+  - 💾 **Auto-save** - Game state persists in browser (survives refresh)
+  - 🔄 **Új Játék** - Start new game with same or different players
+
+- **Hungarian Rules** (📜 Játékszabályok):
+  - Complete ruleset accessible from setup and game screens
+  - Covers: game objective, setup, movement, tippelés, gyanúsítás
+  - Includes secret passages and note-taking tips
+
 - **Visual Feedback**: Eliminated rows are dimmed with strikethrough
 - **Responsive Design**: Works on mobile, tablet, and desktop
 - **Classic Theme**: Elegant burgundy and gold Cluedo-inspired design
@@ -50,10 +63,13 @@ This project is configured for deployment on Netlify. Simply connect your GitHub
 
 1. Enter player names (minimum 2, maximum 6)
 2. Select which player you are using the 👤 button
-3. Click "Nyomozás Indítása" to start
-4. Tap any cell to open the marking menu
-5. Select the appropriate mark based on your deductions
-6. When a player has a card (✓), others are automatically marked with ✗
+3. Read the rules by clicking "📜 Játékszabályok" if needed
+4. Click "Nyomozás Indítása" to start
+5. Tap any cell to open the marking menu
+6. Select the appropriate mark based on your deductions
+7. When a player has a card (✓), others are automatically marked with ✗
+8. Watch for solution indicators: 🎯 (definite) or ❓ (possible)
+9. Use "Új Játék" to start a new game when finished
 
 ## License
 
