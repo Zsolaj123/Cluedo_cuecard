@@ -102,12 +102,17 @@
   // Open mark selection menu
   function openMenu(event, category, itemId, playerIndex) {
     const rect = event.target.getBoundingClientRect();
+    const menuHeight = 200; // Approximate menu height
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openAbove = spaceBelow < menuHeight + 20;
+
     activeMenu = {
       category,
       itemId,
       playerIndex,
       x: rect.left + rect.width / 2,
-      y: rect.bottom + 4
+      y: openAbove ? rect.top - 4 : rect.bottom + 4,
+      above: openAbove
     };
   }
 
@@ -375,6 +380,7 @@
       {#if activeMenu}
         <div
           class="mark-menu"
+          class:above={activeMenu.above}
           style="left: {activeMenu.x}px; top: {activeMenu.y}px;"
         >
           <button class="menu-btn check" onclick={() => setMark('✓')}>
@@ -976,6 +982,11 @@
     min-width: 140px;
   }
 
+  .mark-menu.above {
+    transform: translateX(-50%) translateY(-100%);
+    animation: menuAppearAbove 0.15s ease-out;
+  }
+
   @keyframes menuAppear {
     from {
       opacity: 0;
@@ -984,6 +995,17 @@
     to {
       opacity: 1;
       transform: translateX(-50%) translateY(0) scale(1);
+    }
+  }
+
+  @keyframes menuAppearAbove {
+    from {
+      opacity: 0;
+      transform: translateX(-50%) translateY(-92%) scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-100%) scale(1);
     }
   }
 
