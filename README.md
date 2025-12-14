@@ -1,6 +1,7 @@
 # Cluedo Cue Card - Detective Notepad
 
-A mobile-friendly bilingual (Hungarian/English) Clue/Cluedo detective notepad app for tracking suspects, weapons, and rooms during gameplay.
+A mobile-friendly bilingual (Hungarian/English) Clue/Cluedo detective notepad app for tracking suspects, weapons, and rooms during gameplay, replacing and improving on the notepad that comes with the game by default. 
+Available on cluedoo.netlify.app
 
 ## Features
 
